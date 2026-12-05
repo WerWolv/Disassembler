@@ -1,0 +1,23 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Configure
+        run: cmake -S . -B cmake-build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DDISASSEMBLER_ENABLE_TESTS=ON
+      - name: Build
+        run: cmake --build cmake-build-ci
+      - name: Test
+        run: ctest --test-dir cmake-build-ci --output-on-failure --no-tests=error
